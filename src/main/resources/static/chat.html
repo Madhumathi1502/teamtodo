@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Chat</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+    <h1>Team Chat</h1>
+    <label for="userId">User ID: </label><input type="text" id="userId">
+    <label for="teamId">Team ID: </label><input type="text" id="teamId">
+    <br>
+    <label for="message">Enter message</label>
+    <input type="text" id="message">
+    <button onclick="connect()">Connect</button>
+    <button onclick="sendMessage()">Send</button>
+
+    <!-- Add username input -->
+    <label for="username">Username: </label>
+    <input type="text" id="username">
+    <br>
+    <ul id="messages"></ul>
+
+ 
+    <script>
+    let stompClient = null;
+    let isConnected = false;  // Flag to check if connected
+
+    function connect() {
+    const teamId = document.getElementById("teamId").value;
+
+    stompClient = new StompJs.Client({
+        webSocketFactory: () => new SockJS('http://localhost:8081/ws-chat'),
+        onConnect: function (frame) {
+            console.log('Connected: ' + frame);
+
+            stompClient.subscribe('/topic/team/' + teamId, function (messageOutput) {
+                const message = JSON.parse(messageOutput.body);
+                displayMessage(message);
+            });
+        },
+        onWebSocketError: function(error) {
+            console.error('WebSocket error:', error);
+        },
+        onStompError: function(frame) {
+            console.error('STOMP error:', frame);
+        }
+    });
+
+    stompClient.activate();
+}
+
+    function sendMessage() {
+    const message = document.getElementById("message").value;
+    const userId = document.getElementById("userId").value;
+    const teamId = document.getElementById("teamId").value;
+    const username = document.getElementById("username").value;
+
+    if (stompClient && stompClient.connected && userId && teamId && message && username) {
+
+        const chatMessage = {
+            userId: userId,
+            teamId: teamId,
+            content: message,
+            username: username
+        };
+
+        console.log("Sending message:", chatMessage);
+
+        stompClient.publish({
+            destination: "/app/chat.send",
+            body: JSON.stringify(chatMessage)
+        });
+
+        document.getElementById("message").value = '';
+    } 
+    else {
+        alert("Please connect first and fill all fields");
+    }
+}
+    function displayMessage(message) {
+        const messageElement = document.createElement("li");
+        messageElement.textContent = message.content;
+        document.getElementById("messages").appendChild(messageElement);
+    }
+
+    </script>
+</body>
+</html>
