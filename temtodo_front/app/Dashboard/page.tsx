@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils"
 export default function Dashboard() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [searchQuery, setSearchQuery] = useState("")
   const router = useRouter()
 
   // protect route
@@ -45,7 +47,11 @@ export default function Dashboard() {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <Navbar onMenuToggle={() => setSidebarOpen(!sidebarOpen)} />
+        <Navbar 
+          onMenuToggle={() => setSidebarOpen(!sidebarOpen)} 
+          onTaskAdded={() => setRefreshKey(prev => prev + 1)}
+          onSearchChange={setSearchQuery}
+        />
 
         <main className="flex-1 overflow-auto p-4 lg:p-6">
           {/* Page Header */}
@@ -59,7 +65,17 @@ export default function Dashboard() {
                   Track and manage your team tasks efficiently
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-6">
+                <div className="hidden md:flex gap-6 mr-4 border-r border-border pr-6">
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Tasks</span>
+                    <span className="text-xl font-bold text-foreground">24</span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Sprint</span>
+                    <span className="text-xl font-bold text-primary">68%</span>
+                  </div>
+                </div>
                 <div className="flex -space-x-2">
                   {["SC", "MR", "AK", "JL"].map((initials, i) => (
                     <div
@@ -84,7 +100,7 @@ export default function Dashboard() {
           </div>
 
           {/* Kanban Board */}
-          <KanbanBoard />
+          <KanbanBoard refreshKey={refreshKey} searchQuery={searchQuery} />
         </main>
       </div>
     </div>

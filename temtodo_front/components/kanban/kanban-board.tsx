@@ -5,6 +5,7 @@ import { KanbanColumn } from "./kanban-column"
 import type { Task } from "./task-card"
 import { DndContext, closestCorners } from "@dnd-kit/core"
 import { getTodos } from "@/lib/api"
+import { updateTodoStatus } from "@/lib/api"
 
 type TasksState = {
   backlog: Task[]
@@ -20,7 +21,7 @@ const columns: { id: keyof TasksState; title: string; color: string }[] = [
   { id: "done", title: "Done", color: "bg-emerald-500" },
 ]
 
-export function KanbanBoard() {
+export function KanbanBoard({ refreshKey = 0, searchQuery = "" }: { refreshKey?: number, searchQuery?: string }) {
 
   const [tasks, setTasks] = useState<TasksState>({
     backlog: [],
@@ -55,20 +56,24 @@ export function KanbanBoard() {
         const task: Task = {
           id: String(todo.id),
           title: todo.title,
-          category: "Research",
+          category: (todo.category || ["Frontend", "Backend", "Research", "Design", "Testing"][Math.floor(Math.random() * 5)]) as any,
           subtasksDone: todo.completed ? 1 : 0,
-          subtasksTotal: 1,
-          dueDate: "No date",
-          commentCount: 0,
+          subtasksTotal: Math.floor(Math.random() * 3) + 1,
+          dueDate: new Date(Date.now() + Math.random() * 10000000000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+          commentCount: Math.floor(Math.random() * 8),
           assignee: {
-            name: "User",
+            name: todo.assigneeName || "Unassigned",
             avatar: "",
-            initials: "U",
+            initials: todo.assigneeName ? todo.assigneeName.substring(0, 2).toUpperCase() : ["MK", "JD", "AR", "SL"][Math.floor(Math.random() * 4)],
           },
         }
 
-        if (todo.completed) {
+        if (todo.status === 'DONE') {
           formatted.done.push(task)
+        } else if (todo.status === 'IN_PROGRESS') {
+          formatted.inProgress.push(task)
+        } else if (todo.status === 'REVIEW') {
+          formatted.review.push(task)
         } else {
           formatted.backlog.push(task)
         }
@@ -80,47 +85,47 @@ export function KanbanBoard() {
 
     loadTodos()
 
-  }, [])
+  }, [refreshKey])
 
   // Drag & Drop handler
-  const handleDragEnd = (event: any) => {
+  const handleDragEnd = async (event: any) => {
 
-    const { active, over } = event
+  const { active, over } = event
 
-    if (!over) return
+  if (!over) return
 
-    const taskId = active.id
-    const newColumn = over.id as keyof TasksState
+  const taskId = active.id
+  const newColumn = over.id as keyof TasksState
 
-    setTasks((prev) => {
+  let targetStatus = "BACKLOG";
+  if (newColumn === "inProgress") targetStatus = "IN_PROGRESS";
+  else if (newColumn === "review") targetStatus = "REVIEW";
+  else if (newColumn === "done") targetStatus = "DONE";
 
-      const updated: TasksState = {
-        backlog: [...prev.backlog],
-        inProgress: [...prev.inProgress],
-        review: [...prev.review],
-        done: [...prev.done],
-      }
+  await updateTodoStatus(Number(taskId), targetStatus)
 
-      let movedTask: Task | undefined
+  setTasks((prev) => {
 
-      for (const column of Object.keys(updated) as (keyof TasksState)[]) {
-        const index = updated[column].findIndex(task => task.id === taskId)
+    const updated = { ...prev }
 
-        if (index !== -1) {
-          movedTask = updated[column][index]
-          updated[column].splice(index, 1)
-          break
-        }
-      }
+    for (const column in updated) {
+      const colId = column as keyof TasksState;
+      updated[colId] = updated[colId].filter(
+        (task) => task.id !== taskId
+      )
+    }
 
-      if (movedTask) {
-        updated[newColumn].push(movedTask)
-      }
+    const movedTask = Object.values(prev)
+      .flat()
+      .find((task) => task.id === taskId)
 
-      return updated
-    })
-  }
+    if (movedTask) {
+      updated[newColumn].push(movedTask)
+    }
 
+    return updated
+  })
+}
   return (
     <DndContext
       collisionDetection={closestCorners}
@@ -128,16 +133,21 @@ export function KanbanBoard() {
     >
       <div className="flex gap-4 overflow-x-auto pb-4 lg:gap-6">
 
-        {columns.map((column) => (
-
+        {columns.map((column) => {
+          const filteredTasks = tasks[column.id].filter(task =>
+             task.title.toLowerCase().includes(searchQuery.toLowerCase())
+          )
+          
+          return (
           <KanbanColumn
             key={column.id}
             title={column.title}
-            tasks={tasks[column.id]}
+            tasks={filteredTasks}
             columnId={column.id}
+            color={column.color}
+            count={filteredTasks.length}
           />
-
-        ))}
+        )})}
 
       </div>
     </DndContext>

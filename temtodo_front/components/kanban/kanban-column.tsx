@@ -1,5 +1,6 @@
 "use client"
 
+import { useDroppable } from "@dnd-kit/core"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { TaskCard, type Task } from "./task-card"
@@ -9,11 +10,16 @@ interface KanbanColumnProps {
   count: number
   tasks: Task[]
   color: string
+  columnId: string
 }
 
-export function KanbanColumn({ title, count, tasks, color }: KanbanColumnProps) {
+export function KanbanColumn({ title, count, tasks, color, columnId }: KanbanColumnProps) {
+  const { setNodeRef } = useDroppable({
+    id: columnId,
+  })
+
   return (
-    <div className="flex flex-col min-w-[300px] max-w-[300px] lg:min-w-0 lg:max-w-none lg:flex-1">
+    <div ref={setNodeRef} className="flex flex-col min-w-[300px] max-w-[300px] lg:min-w-0 lg:max-w-none lg:flex-1">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${color}`} />
