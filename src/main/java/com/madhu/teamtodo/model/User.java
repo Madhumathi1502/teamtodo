@@ -23,7 +23,16 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    @ManyToOne
-    @JoinColumn(name = "team_id")
-    private Team team;
+    private String username;
+    
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+    
+    private String timezone;
+    
+    private String role = "Member"; // Owner, Admin, Member, Viewer
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.List<ProjectMember> projectMemberships = new java.util.ArrayList<>();
 }

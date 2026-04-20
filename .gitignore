@@ -3,7 +3,10 @@ target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-
+*.log
+*.txt
+node_modules/
+.env
 ### STS ###
 .apt_generated
 .classpath

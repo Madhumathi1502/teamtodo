@@ -14,11 +14,7 @@ import java.util.List;
 
 @CrossOrigin(origins = "http://localhost:3000")
 public class UserController {
-    @PutMapping("/{userId}/assign-team/{teamId}")
-public User assignUserToTeam(@PathVariable Long userId,
-                             @PathVariable Long teamId) {
-    return userService.assignUserToTeam(userId, teamId);
-}
+
 
     @Autowired
     private UserService userService;
@@ -33,6 +29,12 @@ public User assignUserToTeam(@PathVariable Long userId,
     @GetMapping
     public List<UserResponseDTO> getAllUsers() {
         return userService.getAllUsers();
+    }
+
+    // GET - Fetch User By ID
+    @GetMapping("/{id}")
+    public UserResponseDTO getUserById(@PathVariable Long id) {
+        return userService.getUserById(id);
     }
 
     // PUT - Update User

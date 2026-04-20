@@ -47,9 +47,10 @@ public class ChatService {
         ChatMessage message = new ChatMessage();
         message.setContent(content);
         message.setTimestamp(LocalDateTime.now());  // Set the current time as the timestamp
-        message.setUser(user);
-        message.setTeam(team);
-        message.setUsername(username);  // Set the username
+        message.setSenderId(user.getId());
+        message.setTeamId(team.getId());
+        message.setSenderName(username);  // Set the username
+        message.setType("CHAT");
 
         // Save and return the message
         return chatMessageRepository.save(message);

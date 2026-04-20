@@ -1,7 +1,10 @@
 package com.madhu.teamtodo.service;
 
 import com.madhu.teamtodo.model.User;
-import com.madhu.teamtodo.repository.TeamRepository;
+import com.madhu.teamtodo.model.Project;
+import com.madhu.teamtodo.model.ProjectMember;
+import com.madhu.teamtodo.repository.ProjectRepository;
+import com.madhu.teamtodo.repository.ProjectMemberRepository;
 import com.madhu.teamtodo.repository.UserRepository;
 import com.madhu.teamtodo.dto.UserResponseDTO;
 import com.madhu.teamtodo.exception.EmailAlreadyExistsException;
@@ -10,14 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.madhu.teamtodo.model.Team;
-import org.springframework.security.crypto.bcrypt.BCrypt;
-import java.util.List;
-
-@Service
-public class UserService {
    @Autowired
-private TeamRepository teamRepository;
+   private ProjectRepository projectRepository;
+   
+   @Autowired
+   private ProjectMemberRepository projectMemberRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -35,10 +35,25 @@ private TeamRepository teamRepository;
     user.setPassword(passwordEncoder.encode(user.getPassword()));
     User savedUser = userRepository.save(user);
 
+    Project project = new Project();
+    project.setName(savedUser.getName() != null ? savedUser.getName() + "'s Workspace" : "Personal Workspace");
+    project.setDescription("Personal workspace for " + savedUser.getName());
+    project = projectRepository.save(project);
+
+    ProjectMember member = new ProjectMember();
+    member.setUser(savedUser);
+    member.setProject(project);
+    member.setRole("OWNER");
+    projectMemberRepository.save(member);
+
     return new UserResponseDTO(
             savedUser.getId(),
             savedUser.getName(),
-            savedUser.getEmail()
+            savedUser.getEmail(),
+            savedUser.getUsername(),
+            savedUser.getBio(),
+            savedUser.getTimezone(),
+            savedUser.getRole()
     );
 }
 
@@ -58,14 +73,32 @@ public boolean checkLogin(String email, String password) {
                 .toList();
     }
 
+    // Get User By ID
+    public UserResponseDTO getUserById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return mapToDTO(user);
+    }
+
     // Update User
     public UserResponseDTO updateUser(Long id, User updatedUser) {
         User existingUser = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        existingUser.setName(updatedUser.getName());
-        existingUser.setEmail(updatedUser.getEmail());
-        existingUser.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
+        if (updatedUser.getName() != null) {
+            existingUser.setName(updatedUser.getName());
+        }
+        if (updatedUser.getEmail() != null) {
+            existingUser.setEmail(updatedUser.getEmail());
+        }
+        if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
+            existingUser.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
+        }
+        
+        if (updatedUser.getUsername() != null) existingUser.setUsername(updatedUser.getUsername());
+        if (updatedUser.getBio() != null) existingUser.setBio(updatedUser.getBio());
+        if (updatedUser.getTimezone() != null) existingUser.setTimezone(updatedUser.getTimezone());
+        if (updatedUser.getRole() != null) existingUser.setRole(updatedUser.getRole());
 
         User savedUser = userRepository.save(existingUser);
 
@@ -85,19 +118,11 @@ public boolean checkLogin(String email, String password) {
         return new UserResponseDTO(
                 user.getId(),
                 user.getName(),
-                user.getEmail()
+                user.getEmail(),
+                user.getUsername(),
+                user.getBio(),
+                user.getTimezone(),
+                user.getRole()
         );
     }
-    public User assignUserToTeam(Long userId, Long teamId) {
-
-    User user = userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("User not found"));
-
-    Team team = teamRepository.findById(teamId)
-            .orElseThrow(() -> new RuntimeException("Team not found"));
-
-    user.setTeam(team);
-
-    return userRepository.save(user);
-}
 }
