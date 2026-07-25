@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { signup as apiSignup } from "@/lib/api";
+
 export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
@@ -17,35 +19,21 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  async function signup(name: string, email: string, password: string) {
-    const res = await fetch("http://localhost:8081/users", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ name, email, password })
-    });
-
-    if (!res.ok) {
-        let msg = "Failed to register user";
-        try {
-            const data = await res.json();
-            if (data.message) msg = data.message;
-        } catch(e) {}
-      throw new Error(msg);
-    }
-
-    return res.json(); 
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
-      await signup(name, email, password);
+      const data = await apiSignup(name, email, password);
       setIsLoading(false);
-      router.push("/login");
+      if (data && data.token) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("userId", String(data.userId));
+        localStorage.setItem("userName", data.name);
+        router.push("/dashboard");
+      } else {
+        router.push("/login");
+      }
     } catch (error: any) {
       console.error(error);
       setIsLoading(false);

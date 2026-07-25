@@ -11,6 +11,10 @@ public interface TodoRepository extends JpaRepository<Todo, Long> {
 
     List<Todo> findByProjectId(Long projectId);
 
+    List<Todo> findByCreatedById(Long userId);
+
+    List<Todo> findByCreatedByIdOrAssignedToId(Long createdById, Long assignedToId);
+
     @Query("SELECT t FROM Todo t WHERE t.project.id = :projectId AND " +
            "(LOWER(t.title) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            "LOWER(t.category) LIKE LOWER(CONCAT('%', :query, '%')) OR " +

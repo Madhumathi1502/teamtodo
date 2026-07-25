@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, usePathname } from "next/navigation"
 import {
   LayoutDashboard,
   MessageSquare,
@@ -27,6 +27,7 @@ const menuItems = [
 
 export function Sidebar() {
   const router = useRouter()
+  const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const { theme, setTheme } = useTheme()
 
@@ -60,19 +61,24 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 p-3 space-y-1">
-        {menuItems.map((item) => (
-  <Link
-    key={item.label}
-    href={item.route}
-    className={cn(
-      "flex items-center w-full gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-      "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent"
-    )}
-  >
-    <item.icon className="w-5 h-5 shrink-0" />
-    {!collapsed && <span>{item.label}</span>}
-  </Link>
-))}
+        {menuItems.map((item) => {
+          const isActive = pathname?.toLowerCase() === item.route.toLowerCase()
+          return (
+            <Link
+              key={item.label}
+              href={item.route}
+              className={cn(
+                "flex items-center w-full gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                isActive
+                  ? "bg-sidebar-accent text-sidebar-foreground"
+                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent"
+              )}
+            >
+              <item.icon className="w-5 h-5 shrink-0" />
+              {!collapsed && <span>{item.label}</span>}
+            </Link>
+          )
+        })}
       </nav>
       <div className="p-3 border-t border-sidebar-border">
         <button

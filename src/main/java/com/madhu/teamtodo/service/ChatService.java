@@ -1,7 +1,10 @@
 package com.madhu.teamtodo.service;
 
-import com.madhu.teamtodo.model.*;
-import com.madhu.teamtodo.repository.*;
+import com.madhu.teamtodo.model.ChatMessage;
+import com.madhu.teamtodo.model.User;
+import com.madhu.teamtodo.repository.ChatMessageRepository;
+import com.madhu.teamtodo.repository.ProjectRepository;
+import com.madhu.teamtodo.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,42 +20,35 @@ public class ChatService {
     private UserRepository userRepository;
 
     @Autowired
-    private TeamRepository teamRepository;
+    private ProjectRepository projectRepository;
 
     /**
      * Save a message to the chat.
      * @param userId The ID of the user sending the message.
-     * @param teamId The ID of the team the message is related to.
+     * @param teamId The ID of the team/project the message is related to.
      * @param content The content of the message.
      * @param username The username of the user sending the message.
      * @return The saved chat message.
      */
     public ChatMessage saveMessage(Long userId, Long teamId, String content, String username) {
+        User user = userId != null ? userRepository.findById(userId).orElse(null) : null;
 
-        // Retrieve the user by ID
-        User user = userRepository.findById(userId)
-            .orElse(null);
-
-        // If the user doesn't exist, print an error and return null
-        if (user == null) {
-            System.out.println("User not found for id: " + userId);
-            return null;
+        String senderName = username;
+        if ((senderName == null || senderName.trim().isEmpty()) && user != null) {
+            senderName = user.getName() != null ? user.getName() : user.getUsername();
+        }
+        if (senderName == null || senderName.trim().isEmpty()) {
+            senderName = "Anonymous";
         }
 
-        // Retrieve the team by ID
-        Team team = teamRepository.findById(teamId)
-            .orElseThrow(() -> new RuntimeException("Team not found"));
-
-        // Create a new ChatMessage
         ChatMessage message = new ChatMessage();
         message.setContent(content);
-        message.setTimestamp(LocalDateTime.now());  // Set the current time as the timestamp
-        message.setSenderId(user.getId());
-        message.setTeamId(team.getId());
-        message.setSenderName(username);  // Set the username
+        message.setTimestamp(LocalDateTime.now());
+        message.setSenderId(userId != null ? userId : (user != null ? user.getId() : 0L));
+        message.setTeamId(teamId != null ? teamId : 1L);
+        message.setSenderName(senderName);
         message.setType("CHAT");
 
-        // Save and return the message
         return chatMessageRepository.save(message);
     }
 }

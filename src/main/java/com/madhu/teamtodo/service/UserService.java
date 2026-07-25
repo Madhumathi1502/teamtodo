@@ -13,11 +13,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-   @Autowired
-   private ProjectRepository projectRepository;
-   
-   @Autowired
-   private ProjectMemberRepository projectMemberRepository;
+import java.util.List;
+
+@Service
+public class UserService {
+
+    @Autowired
+    private ProjectRepository projectRepository;
+
+    @Autowired
+    private ProjectMemberRepository projectMemberRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -26,45 +31,45 @@ import org.springframework.stereotype.Service;
     private PasswordEncoder passwordEncoder;
 
     // Create User
-   public UserResponseDTO createUser(User user) {
+    public UserResponseDTO createUser(User user) {
 
-    if (userRepository.existsByEmail(user.getEmail())) {
-    throw new EmailAlreadyExistsException("Email already exists");
-}
+        if (userRepository.existsByEmail(user.getEmail())) {
+            throw new EmailAlreadyExistsException("Email already exists");
+        }
 
-    user.setPassword(passwordEncoder.encode(user.getPassword()));
-    User savedUser = userRepository.save(user);
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        User savedUser = userRepository.save(user);
 
-    Project project = new Project();
-    project.setName(savedUser.getName() != null ? savedUser.getName() + "'s Workspace" : "Personal Workspace");
-    project.setDescription("Personal workspace for " + savedUser.getName());
-    project = projectRepository.save(project);
+        Project project = new Project();
+        project.setName(savedUser.getName() != null ? savedUser.getName() + "'s Workspace" : "Personal Workspace");
+        project.setDescription("Personal workspace for " + savedUser.getName());
+        project = projectRepository.save(project);
 
-    ProjectMember member = new ProjectMember();
-    member.setUser(savedUser);
-    member.setProject(project);
-    member.setRole("OWNER");
-    projectMemberRepository.save(member);
+        ProjectMember member = new ProjectMember();
+        member.setUser(savedUser);
+        member.setProject(project);
+        member.setRole("OWNER");
+        projectMemberRepository.save(member);
 
-    return new UserResponseDTO(
-            savedUser.getId(),
-            savedUser.getName(),
-            savedUser.getEmail(),
-            savedUser.getUsername(),
-            savedUser.getBio(),
-            savedUser.getTimezone(),
-            savedUser.getRole()
-    );
-}
+        return new UserResponseDTO(
+                savedUser.getId(),
+                savedUser.getName(),
+                savedUser.getEmail(),
+                savedUser.getUsername(),
+                savedUser.getBio(),
+                savedUser.getTimezone(),
+                savedUser.getRole()
+        );
+    }
 
+    public boolean checkLogin(String email, String password) {
+        User user = userRepository.findByEmail(email);
+        if (user == null) return false;
 
-public boolean checkLogin(String email, String password) {
-    User user = userRepository.findByEmail(email);
-    if (user == null) return false;
+        // compare hashed password
+        return passwordEncoder.matches(password, user.getPassword());
+    }
 
-    // compare hashed password
-    return BCrypt.checkpw(password, user.getPassword());
-}
     // Get All Users
     public List<UserResponseDTO> getAllUsers() {
         return userRepository.findAll()
@@ -94,7 +99,7 @@ public boolean checkLogin(String email, String password) {
         if (updatedUser.getPassword() != null && !updatedUser.getPassword().isEmpty()) {
             existingUser.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
         }
-        
+
         if (updatedUser.getUsername() != null) existingUser.setUsername(updatedUser.getUsername());
         if (updatedUser.getBio() != null) existingUser.setBio(updatedUser.getBio());
         if (updatedUser.getTimezone() != null) existingUser.setTimezone(updatedUser.getTimezone());
@@ -109,9 +114,10 @@ public boolean checkLogin(String email, String password) {
     public void deleteUser(Long id) {
         userRepository.deleteById(id);
     }
+
     public User getByEmail(String email) {
-    return userRepository.findByEmail(email);
-}
+        return userRepository.findByEmail(email);
+    }
 
     // Helper method to convert Entity → DTO
     private UserResponseDTO mapToDTO(User user) {

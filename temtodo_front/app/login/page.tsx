@@ -24,11 +24,12 @@ const handleSubmit = async (e: React.FormEvent) => {
 
     if (data.status === "success") {
 
-      // save user info
-      localStorage.setItem("userId", data.userId);
+      // save user info and JWT token
+      localStorage.setItem("userId", String(data.userId));
       localStorage.setItem("userName", data.name);
-
-      alert("Login successful");
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+      }
 
       // redirect to dashboard
       router.push("/dashboard");

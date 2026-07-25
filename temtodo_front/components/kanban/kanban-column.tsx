@@ -1,8 +1,6 @@
 "use client"
 
 import { useDroppable } from "@dnd-kit/core"
-import { Plus } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { TaskCard, type Task } from "./task-card"
 
 interface KanbanColumnProps {
@@ -11,15 +9,16 @@ interface KanbanColumnProps {
   tasks: Task[]
   color: string
   columnId: string
+  onDeleteTask?: (taskId: string) => void
 }
 
-export function KanbanColumn({ title, count, tasks, color, columnId }: KanbanColumnProps) {
+export function KanbanColumn({ title, count, tasks, color, columnId, onDeleteTask }: KanbanColumnProps) {
   const { setNodeRef } = useDroppable({
     id: columnId,
   })
 
   return (
-    <div ref={setNodeRef} className="flex flex-col min-w-[300px] max-w-[300px] lg:min-w-0 lg:max-w-none lg:flex-1">
+    <div className="flex flex-col min-w-[300px] max-w-[300px] lg:min-w-0 lg:max-w-none lg:flex-1 min-h-[400px]">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${color}`} />
@@ -30,18 +29,14 @@ export function KanbanColumn({ title, count, tasks, color, columnId }: KanbanCol
         </div>
       </div>
 
-      <div className="flex-1 space-y-3 pb-4">
+      {/* Droppable area must have height so empty columns accept drops */}
+      <div
+        ref={setNodeRef}
+        className="flex-1 space-y-3 pb-4 rounded-lg min-h-[320px] bg-muted/20 border border-transparent data-[over]:border-primary/40"
+      >
         {tasks.map((task) => (
-          <TaskCard key={task.id} task={task} />
+          <TaskCard key={task.id} task={task} onDelete={onDeleteTask} />
         ))}
-
-        <Button
-          variant="ghost"
-          className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground hover:bg-secondary border border-dashed border-border"
-        >
-          <Plus className="w-4 h-4" />
-          <span className="text-sm">Create New Task</span>
-        </Button>
       </div>
     </div>
   )

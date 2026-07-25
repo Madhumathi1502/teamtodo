@@ -24,7 +24,7 @@ public class Todo {
     private List<String> tags = new ArrayList<>();
 
     @ManyToOne
-    @JoinColumn(name = "created_by_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = false)
     private User createdBy;
 
     @ManyToOne

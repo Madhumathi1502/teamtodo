@@ -1,8 +1,9 @@
 "use client"
 
 import { useDraggable } from "@dnd-kit/core"
-import { MessageSquare, Calendar } from "lucide-react"
+import { MessageSquare, Calendar, Trash2 } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { deleteTodo } from "@/lib/api"
 
 export interface Task {
   id: string
@@ -17,6 +18,7 @@ export interface Task {
     avatar: string
     initials: string
   }
+  onDelete?: (id: string) => void
 }
 
 const categoryColors: Record<string, { bg: string; text: string }> = {
@@ -27,7 +29,7 @@ const categoryColors: Record<string, { bg: string; text: string }> = {
   Testing: { bg: "bg-yellow-500/20", text: "text-yellow-400" },
 }
 
-export function TaskCard({ task }: { task: Task }) {
+export function TaskCard({ task, onDelete }: { task: Task; onDelete?: (id: string) => void }) {
 
   const { attributes, listeners, setNodeRef, transform } =
     useDraggable({
@@ -41,7 +43,18 @@ export function TaskCard({ task }: { task: Task }) {
   }
 
   const progress = (task.subtasksDone / task.subtasksTotal) * 100
-  const colors = categoryColors[task.category]
+  const colors = categoryColors[task.category] || categoryColors.Frontend
+
+  const handleDelete = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    e.preventDefault()
+    try {
+      await deleteTodo(Number(task.id))
+      if (onDelete) onDelete(task.id)
+    } catch (err) {
+      console.error("Failed to delete task", err)
+    }
+  }
 
   return (
     <div
@@ -49,12 +62,20 @@ export function TaskCard({ task }: { task: Task }) {
       {...listeners}
       {...attributes}
       style={style}
-      className="group rounded-xl bg-card border border-border p-4 hover:border-primary/50 transition-all cursor-grab hover:shadow-lg hover:shadow-primary/5"
+      className="group rounded-xl bg-card border border-border p-4 hover:border-primary/50 transition-all cursor-grab hover:shadow-lg hover:shadow-primary/5 relative"
     >
       <div className="flex items-start justify-between gap-2 mb-3">
         <h4 className="text-sm font-medium text-foreground leading-tight">
           {task.title}
         </h4>
+        <button
+          onClick={handleDelete}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-red-500 transition-opacity p-1"
+          title="Delete task"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       <div className="mb-3">

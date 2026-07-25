@@ -1,7 +1,10 @@
 package com.madhu.teamtodo.controller;
 
+import com.madhu.teamtodo.config.JwtUtils;
+import com.madhu.teamtodo.dto.UserResponseDTO;
 import com.madhu.teamtodo.model.User;
 import com.madhu.teamtodo.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +18,9 @@ public class AuthController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private JwtUtils jwtUtils;
+
     @PostMapping("/login")
     public Map<String, Object> login(@RequestBody Map<String, String> payload) {
 
@@ -23,11 +29,13 @@ public class AuthController {
 
         boolean success = userService.checkLogin(email, password);
 
-        if(success){
+        if (success) {
             User user = userService.getByEmail(email);
+            String token = jwtUtils.generateToken(user.getEmail(), user.getId());
 
             return Map.of(
                 "status", "success",
+                "token", token,
                 "userId", user.getId(),
                 "name", user.getName(),
                 "email", user.getEmail()
@@ -37,6 +45,21 @@ public class AuthController {
         return Map.of(
                 "status", "error",
                 "message", "Invalid login"
+        );
+    }
+
+    @PostMapping("/register")
+    public Map<String, Object> register(@Valid @RequestBody User user) {
+        UserResponseDTO createdUser = userService.createUser(user);
+        String token = jwtUtils.generateToken(createdUser.getEmail(), createdUser.getId());
+
+        return Map.of(
+            "status", "success",
+            "token", token,
+            "userId", createdUser.getId(),
+            "name", createdUser.getName(),
+            "email", createdUser.getEmail(),
+            "user", createdUser
         );
     }
 }
