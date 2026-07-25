@@ -21,9 +21,5 @@ target/
 .env
 .env.local
 
-# OS
-.DS_Store
-Thumbs.db
-
-# TypeScript build cache
+# TypeScript
 *.tsbuildinfo
